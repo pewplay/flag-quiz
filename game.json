@@ -1,21 +1,25 @@
 {
   "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
   "title": "Flag Quiz",
-  "description": "Guess the country from its flag, or pick the right flag for a country, in a fast twelve-question geography quiz. Free in your browser.",
-  "about": "Flag Quiz is a quick geography game that tests how well you know the flags of the world. Each round has twelve questions with ten seconds to answer. Most questions show a flag and ask you to choose the right country from four options; every third question turns it around and asks you to find the flag of a given country among four similar ones.\n\nThe wrong answers usually come from the same continent, so neighbouring countries with similar colors show up side by side and you have to look closely. Answer quickly for a time bonus and chain correct answers for a streak bonus.\n\nPlay the whole world or focus on Europe, Asia, Africa, the Americas or Oceania. At the end of the round you see which flags to review, and your best score is saved for each region.",
-  "howToPlay": "Look at the flag and tap the matching country, or read the country name and tap its flag. You have ten seconds per question. Correct answers earn 100 points plus a bonus for speed and for streaks. After twelve questions you get your score and a list of flags to review.",
+  "description": "Guess the country from its flag or find the right flag, alone or in a race against the computer, a friend or a rival online.",
+  "about": "Flag Quiz tests how well you know the flags of the world. Most questions show a flag and ask you to choose the right country from four options; every third question turns it around and asks you to find the flag of a given country among four. Wrong answers usually come from the same region, so neighbours with similar colours show up side by side and you have to look closely.\n\nPlay Solo for twelve flags and chase your best score: fast answers earn a time bonus and a streak of right answers adds more. Play the whole world with 160 flags, or focus on Europe, Asia, Africa, the Americas or Oceania, and see which flags to review at the end.\n\nOr race someone on the same flags. Against the computer (Easy, Normal or Hard), with two players on one screen, each with their own answer buttons, or online with a friend using a code or in a quick match. The first right answer takes the points, a wrong answer locks you out for that question, and the best of three short rounds wins the match. Every flag is drawn by PewPlay.",
+  "howToPlay": "Look at the flag and tap the matching country, or read the country name and tap its flag. In Solo you get twelve questions with ten seconds each, and faster answers score more. In a duel both players see the same flag: the first right answer scores up to 100 points, a wrong answer locks you out for that question, and the player with more points wins the round. Win two rounds to win the match.",
   "controls": [
     {
-      "input": "Click / Tap",
+      "input": "Tap / Click",
       "action": "Choose an answer"
     },
     {
-      "input": "1 – 4",
-      "action": "Choose an answer with the keyboard"
+      "input": "1–4",
+      "action": "Answer with the keyboard (Solo, vs Computer, Online)"
+    },
+    {
+      "input": "1–4 / 7–0",
+      "action": "Player 1 / Player 2 answers on one keyboard"
     },
     {
       "input": "Enter / Space",
-      "action": "Go to the next question"
+      "action": "Next question after answering (Solo)"
     },
     {
       "input": "Esc / P",
@@ -23,10 +27,11 @@
     }
   ],
   "tips": [
-    "Check the order of the stripes: many flags use the same colors in a different order.",
-    "Horizontal and vertical tricolors are easy to confuse, so look at the direction first.",
-    "Many flags in the same region share colors, so look at symbols, emblems and stripe order.",
-    "Practise one region at a time before trying the whole world."
+    "Check the order of the stripes: many flags use the same colours in a different order.",
+    "Horizontal and vertical tricolours are easy to confuse, so look at the direction first.",
+    "Stars, suns and crescents are the quickest clues: count them and see where they sit.",
+    "In a duel, only answer when you are sure: a wrong answer hands the flag to your rival.",
+    "Practise one region at a time in Solo before racing a friend."
   ],
   "faq": [
     {
@@ -34,12 +39,16 @@
       "answer": "Yes. Flag Quiz is free and runs in your browser, with no download or sign-up."
     },
     {
-      "question": "Can I play on a phone or tablet?",
-      "answer": "Yes. The answers are large buttons designed for touch, and the layout adapts to portrait and landscape."
+      "question": "Can I play Flag Quiz online with a friend?",
+      "answer": "Yes. Choose Online, create a match and send the code to a friend, enter a friend's code, or join a quick match with another player. You both see the same flags and the faster right answer scores. There is no chat."
+    },
+    {
+      "question": "Can two players play on the same device?",
+      "answer": "Yes. In 2 players mode each player has their own answer buttons on the same screen, Player 1 on the left and Player 2 on the right, and both can tap at the same time. On a keyboard Player 1 uses 1–4 and Player 2 uses 7–0."
     },
     {
       "question": "Which flags are included?",
-      "answer": "All 196 independent countries, from every continent. You can play the whole world or one region at a time."
+      "answer": "160 flags from every continent, all drawn in the game. A few flags with detailed emblems or writing, such as those of Mexico or Saudi Arabia, are not in the quiz."
     }
   ],
   "category": "Educational",
@@ -48,10 +57,11 @@
     "geography",
     "quiz",
     "countries",
-    "educational"
+    "educational",
+    "multiplayer"
   ],
   "author": "PewPlay",
-  "playMode": "SinglePlayer",
+  "playMode": "Both",
   "orientation": "any",
   "cover": "cover.png",
   "screenshots": [
