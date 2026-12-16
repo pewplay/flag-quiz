@@ -3,6 +3,10 @@
 //  Solo quiz on the flags of the world, or a race between two players
 //  on the same flags (same seed): vs the computer, two players on one
 //  screen (each with their own answer buttons) or online.
+//  Zero-bar HUD in the game's own colours (festival sky, bunting,
+//  teal Player 1, burnt-orange Player 2): mode top-left, big
+//  scoreboard top-centre, red fullscreen + pause/sound top-right
+//  (also in the menu), mini ping bottom-left (online only).
 //  Plain script (no modules): works by opening index.html directly.
 //  Copyright (c) 2026 PewPlay · MIT License
 // ================================================================
@@ -74,7 +78,8 @@
   const pads = [$('pad0'), $('pad1')];
   const overlay = $('overlay'), ovTitle = $('ov-title'), ovText = $('ov-text'), ovPrimary = $('ov-primary'), ovSecondary = $('ov-secondary');
   const startEl = $('start'), recordEl = $('record');
-  const btnPause = $('btn-pause'), btnSound = $('btn-sound'), btnRegion = $('btn-region');
+  const btnPause = $('btn-pause'), btnSound = $('btn-sound'), btnRegion = $('btn-region'), btnFs = $('btn-fullscreen');
+  const hudModeEl = $('hud-mode'), hudModeName = $('hud-mode-name'), hudModeSub = $('hud-mode-sub');
   const lvBtns = Array.from(document.querySelectorAll('.seg-lv'));
   const dirBtns = Array.from(document.querySelectorAll('.seg-dir'));
 
@@ -301,37 +306,59 @@
     else flagEl.innerHTML = '<div class="mystery" aria-hidden="true">?</div>';
     flagEl.dataset.rev = revealed ? '1' : '0';
   }
-  const qinfoEl = $('qinfo'), pingEl = $('ping');
+  const qinfoEl = $('qinfo'), pingEl = $('ping'), pingMsEl = $('ping-ms');
+  function updatePing() {
+    const show = mode === 'online' && net && state !== 'menu';
+    pingEl.classList.toggle('hidden', !show);
+    if (!show) return;
+    pingMsEl.textContent = net.rtt ? Math.round(net.rtt) + ' ms' : '– ms';
+    pingEl.className = !net.rtt || net.rtt <= 100 ? '' : net.rtt <= 200 ? 'warn' : 'bad';
+  }
   function hud() {
     if (!G) { hudEl.innerHTML = ''; return; }
-    let key;
-    const info = mode === 'solo' ? `Card ${Math.max(1, G.qn)} of ${G.total} · ${REGIONS[region]}`
+    const info = mode === 'solo' ? `Flag ${Math.max(1, G.qn)} of ${G.total} · ${REGIONS[region]}`
       : G.qn > ROUND_Q ? `Round ${G.round} · tiebreak` : `Round ${G.round} · question ${Math.max(1, G.qn)} of ${ROUND_Q}`;
     if (qinfoEl.textContent !== info) qinfoEl.textContent = info;
-    const ping = mode === 'online' && net ? pingText() : '';
-    if (pingEl.textContent !== ping) { pingEl.textContent = ping; pingEl.className = ping ? pingClass() : ''; }
+    const modeName = mode === 'solo' ? 'Solo' : mode === 'cpu' ? 'vs Computer' : mode === 'duo' ? '2 players' : 'Online';
+    const modeSub = mode === 'solo' ? `${REGIONS[region]} · 12 flags`
+      : mode === 'cpu' ? `${LEVELS[level]} · first to ${WIN_ROUNDS} rounds`
+      : mode === 'duo' ? `One screen · first to ${WIN_ROUNDS} rounds`
+      : `Race · first to ${WIN_ROUNDS} rounds`;
+    if (hudModeName.textContent !== modeName) hudModeName.textContent = modeName;
+    if (hudModeSub.textContent !== modeSub) hudModeSub.textContent = modeSub;
+    updatePing();
+    let key;
     if (mode === 'solo') {
       key = `s|${G.score}|${G.streak}`;
       if (key === hudEl.dataset.k) return;
-      hudEl.innerHTML = `<div class="hud-score"><div class="hud-big">${G.score} <span class="hud-small">points</span></div><div class="hud-small"></div></div>`;
-      hudEl.querySelector('.hud-score > .hud-small').textContent = G.streak > 1 ? `×${G.streak} streak` : 'Fast answers score more';
+      hudEl.innerHTML = '<div class="sb-solo"><div class="sb-label">Score</div>' +
+        `<div class="sb-score">${G.score}</div>` +
+        `<div class="sb-sub">${G.streak > 1 ? '×' + G.streak + ' streak' : 'Fast answers score more'}</div></div>`;
     } else {
-      const nm = names(), sh = shortNames(), ord = order();
-      key = `d|${G.pts}|${G.wins}`;
+      const nm = names(), ord = order();
+      key = `d|${mode}|${G.pts}|${G.wins}|${G.round}|${G.qn > ROUND_Q}`;
       if (key === hudEl.dataset.k) return;
       hudEl.innerHTML = '';
+      const board = document.createElement('div');
+      board.className = 'sb-duel';
       ord.forEach((slot, k) => {
-        const c = document.createElement('div');
-        c.className = 'chip';
-        c.style.setProperty('--c', k === 0 ? 'var(--p1)' : 'var(--p2)');
-        c.innerHTML = '<span class="chip-name"><span class="long"></span><span class="short"></span></span><span class="dots"></span><span class="chip-pts"></span>';
-        c.querySelector('.long').textContent = nm[slot];
-        c.querySelector('.short').textContent = sh[slot];
-        c.querySelector('.dots').innerHTML = Array.from({ length: WIN_ROUNDS }, (_, j) => `<i class="${j < G.wins[slot] ? 'on' : ''}"></i>`).join('');
-        c.querySelector('.dots').setAttribute('aria-label', G.wins[slot] + ' rounds won');
-        c.querySelector('.chip-pts').textContent = G.pts[slot];
-        hudEl.appendChild(c);
+        if (k === 1) {
+          const mid = document.createElement('div');
+          mid.className = 'sb-mid';
+          mid.innerHTML = `<span>ROUND ${G.round}</span><span class="sb-mid-sub">${G.qn > ROUND_Q ? 'tiebreak' : 'first right answer scores'}</span>`;
+          board.appendChild(mid);
+        }
+        const side = document.createElement('div');
+        side.className = 'sb-side ' + (k === 0 ? 'left' : 'right');
+        side.innerHTML = '<div class="sb-name"></div><div class="sb-score"></div><div class="sb-dots"></div>';
+        side.querySelector('.sb-name').textContent = nm[slot];
+        side.querySelector('.sb-score').textContent = G.pts[slot];
+        const dots = side.querySelector('.sb-dots');
+        dots.innerHTML = Array.from({ length: WIN_ROUNDS }, (_, j) => `<i class="${j < G.wins[slot] ? 'on' : ''}"></i>`).join('');
+        dots.setAttribute('aria-label', G.wins[slot] + ' rounds won');
+        board.appendChild(side);
       });
+      hudEl.appendChild(board);
     }
     hudEl.dataset.k = key;
   }
@@ -426,6 +453,7 @@
     if (document.querySelector('.ppl')) return;      // online lobby open
     const onButton = e.target && e.target.tagName === 'BUTTON';
     if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) {
+      if (e.code === 'Escape' && fsElement()) return; // Esc exits fullscreen, no pause
       e.preventDefault();
       if (state === 'playing') pause(); else if (state === 'paused') resume();
       return;
@@ -574,8 +602,6 @@
     const m = { k: 'hb', ts: now, echo: net.peerTs, held: net.peerTs ? now - net.peerTsAt : 0 };
     if (!room.sendDirect(m)) { net.hbN++; room.setMine({ hb: { ts: m.ts, echo: m.echo, held: Math.round(m.held), n: net.hbN } }).catch(() => {}); }
   }
-  function pingText() { return net.rtt ? `Ping ${Math.round(net.rtt)} ms · ${net.direct ? 'direct' : 'relay'}` : (net.direct ? 'direct' : 'relay'); }
-  function pingClass() { return !net.rtt ? '' : net.rtt <= 100 ? 'ping-good' : net.rtt <= 200 ? 'ping-mid' : 'ping-bad'; }
   function heard() {
     if (!net) return;
     net.lastSeen = performance.now();
@@ -613,6 +639,7 @@
   // ── flow ──
   function showPlay() {
     playEl.classList.remove('hidden');
+    hudModeEl.classList.remove('hidden');
     playEl.classList.toggle('duo', mode === 'duo');
     shownQ = -1; shownKey = ''; hudEl.dataset.k = '';
     pads.forEach(p => { p.innerHTML = ''; });
@@ -669,6 +696,8 @@
     G = null;
     overlay.classList.add('hidden');
     playEl.classList.add('hidden');
+    hudModeEl.classList.add('hidden');
+    pingEl.classList.add('hidden');
     startEl.classList.remove('hidden');
     startEl.scrollTop = 0;
     paintSettings();
@@ -701,7 +730,7 @@
     if (mode === 'online') {
       showActions('Online match', 'The match keeps running while this is open.', 'Back to the quiz', resume, 'Leave match', () => { leaveOnline(); openMenu(); });
     } else if (mode === 'solo') {
-      showActions('Paused', `Card ${Math.max(1, G.qn)} of ${G.total} · ${G.score} points`, 'Resume', resume, 'Main menu', openMenu);
+      showActions('Paused', `Flag ${Math.max(1, G.qn)} of ${G.total} · ${G.score} points`, 'Resume', resume, 'Main menu', openMenu);
     } else {
       const ord = order(), nm = names();
       showActions('Paused', `Round ${G.round} · ${nm[ord[0]]} ${G.pts[ord[0]]} – ${G.pts[ord[1]]} ${nm[ord[1]]}`, 'Resume', resume, 'Main menu', openMenu);
@@ -735,6 +764,29 @@
   on(ovSecondary, () => ovActions.secondary && ovActions.secondary());
   on(btnPause, () => { if (state === 'playing') pause(); else if (state === 'paused') resume(); });
   on(btnSound, () => setSound(!soundOn));
+  // fullscreen: red button in the game, also in the menu; hidden when
+  // unsupported (iPhone Safari) or refused (iframe without allowfullscreen)
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsSupported() {
+    const el = document.documentElement;
+    return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+              (el.requestFullscreen || el.webkitRequestFullscreen));
+  }
+  function syncFs() { btnFs.setAttribute('aria-label', fsElement() ? 'Exit fullscreen' : 'Enter fullscreen'); }
+  if (!fsSupported()) btnFs.classList.add('hidden');
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+  on(btnFs, () => {
+    try {
+      let pr;
+      if (fsElement()) pr = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      else {
+        const el = document.documentElement;
+        pr = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen();
+      }
+      if (pr && pr.catch) pr.catch(() => btnFs.classList.add('hidden'));
+    } catch (err) { btnFs.classList.add('hidden'); }
+  });
 
   // online: whoever stays away too long leaves the match, so the other player is not stuck
   let awayTimer = 0;
