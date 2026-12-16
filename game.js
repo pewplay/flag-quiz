@@ -520,8 +520,20 @@
     if (!room.sendDirect({ k: 's', s }, { reliable: true })) room.replaceState(s).catch(() => {});
     else if (net.seq % 8 === 0) room.replaceState(s).catch(() => {});
   }
+  // RTDB drops null/false/0 entries: ans [null,null], lock [false,false]
+  // and pts [0,0] arrive missing or as sparse objects. Rebuild pairs.
+  const pair = (v, fill) => {
+    const out = [fill, fill];
+    if (v && typeof v === 'object') { if (v[0] != null) out[0] = v[0]; if (v[1] != null) out[1] = v[1]; }
+    return out;
+  };
   function guestState(s) {
     if (!net || !s || typeof s.n !== 'number' || s.n <= net.lastN) return;
+    s.pts = pair(s.pts, 0); s.wins = pair(s.wins, 0); s.tot = pair(s.tot, 0);
+    s.lock = pair(s.lock, false); s.ans = pair(s.ans, null);
+    s.qid = s.qid || 0; s.round = s.round || 0; s.qn = s.qn || 0; s.total = s.total || 0;
+    s.tb = !!s.tb; s.win = s.win == null ? -1 : s.win; s.gain = s.gain || 0;
+    s.mw = s.mw == null ? -1 : s.mw; s.lr = s.lr == null ? -1 : s.lr;
     net.lastN = s.n;
     heard();
     const fresh = !G || G.seed !== s.seed;
